@@ -1,135 +1,201 @@
+<div align="center">
+
 # 📷 QR Code Generator
 
-نرم‌افزار دسکتاپی ساده برای تولید و ذخیره‌سازی QR Code با رابط گرافیکی (PyQt6).
-پروژه با ساختار ماژولار و تفکیک مسئولیت‌ها (Separation of Concerns) پیاده‌سازی شده است.
+**A desktop QR Code generator built with PyQt6 — with logo embedding and smart, contrast-aware coloring.**
+
+[English](README.md) · [فارسی](README.fa.md)
+
+[![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PyQt6](https://img.shields.io/badge/GUI-PyQt6-41CD52)](https://pypi.org/project/PyQt6/)
+[![Tests](https://img.shields.io/badge/tests-64%20passed-brightgreen)](#-tests)
+[![Lint](https://img.shields.io/badge/code%20style-Ruff-1D3557)](https://docs.astral.sh/ruff/)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#-installation)
+
+</div>
 
 ---
 
-## 📁 ساختار پروژه
+## ✨ Features
 
-```
-QRcode/
-├── main.py                # فقط نقطه ورود (Entry Point)
-├── requirements.txt       # وابستگی‌ها
-│
-├── core/                  # منطق تجاری (بدون Qt)
-│   ├── __init__.py
-│   ├── qr_generator.py    # تولید QR Code
-│   └── qr_saver.py        # ذخیره‌سازی فایل
-│
-├── ui/                    # لایه رابط کاربری (Presentation)
-│   ├── __init__.py
-│   ├── main_window.py     # پنجره اصلی
-│   └── widgets/
-│       └── __init__.py
-│
-├── config/                # تنظیمات و ثابت‌ها
-│   ├── __init__.py
-│   └── settings.py
-│
-├── utils/                 # ابزارهای کمکی (توابع خالص)
-│   ├── __init__.py
-│   ├── file_utils.py
-│   ├── image_utils.py     # بارگذاری و درج لوگو روی QR
-│   ├── color_utils.py     # روشنایی/کنتراست/انتخاب جفت رنگ (WCAG)
-│   └── palette_extractor.py # استخراج پالت رنگی غالب از لوگو
-│
-└── tests/                 # تست‌ها
-    ├── __init__.py
-    ├── test_qr_generator.py
-    ├── test_qr_saver.py
-    ├── test_file_utils.py
-    ├── test_image_utils.py
-    ├── test_color_utils.py
-    └── test_palette_extractor.py
-```
+- 🔗 **Generate QR codes** from any link or text
+- 🖼️ **Embed a custom logo** in the center (PNG, JPG, JPEG, BMP, GIF) — with automatic error-correction upgrade to level `H` for scan reliability
+- 🎨 **Smart color palette**: extracts dominant colors from your logo and picks a foreground/background pair with **WCAG 2.1 contrast ≥ 4.5**, so the result is both beautiful and scannable
+- 🎛️ **Three color modes**: `auto` (from logo) · `classic` (black/white) · `custom` (pick your own colors)
+- 💾 **Two save modes**: manual save dialog, or **auto-save** with a sanitized timestamped filename (`QR_<link>_<YYYYmmdd_HHMMSS>.png`)
+- 📁 Optional **"open folder after save"** prompt — portable across Windows / macOS / Linux
+- 🧩 **Clean layered architecture**: business logic (`core/`) has **zero Qt dependency** and is fully unit-tested
+- 📦 Packaged as a standalone **Windows `.exe`** via PyInstaller
 
 ---
 
-## 🚀 نصب و اجرا
+## 🚀 Installation
+
+Requires **Python 3.10+** (developed on 3.14).
 
 ```bash
+git clone https://github.com/<your-username>/QRcode.git
+cd QRcode
 pip install -r requirements.txt
+```
+
+**Dependencies:** `PyQt6` · `qrcode[pil]` · `Pillow` · `pytest`
+
+---
+
+## ▶️ Usage
+
+```bash
 python main.py
 ```
 
+**Workflow:**
+
+1. Enter a link or text
+2. *(Optional)* pick a logo and a color mode
+3. Click **«Generate QR Code»**
+4. Save manually, or auto-save with a timestamped filename
+
+> The UI is currently available in **Persian (Farsi)** — i18n support is on the [roadmap](#-roadmap).
+
 ---
 
-## 🧪 اجرای تست‌ها
+## 🧪 Tests
 
 ```bash
 pytest tests/ -v
 ```
 
----
-
-## 🧩 معماری
-
-- **`core/`**: منطق خالص تولید و ذخیره؛ **هیچ وابستگی به `PyQt6` ندارد**.
-- **`ui/`**: فقط چیدمان و ارتباط با کاربر؛ منطق تولید/ذخیره را به `core` واگذار می‌کند.
-- **`config/`**: تمام ثابت‌ها و تنظیمات در یکجا.
-- **`utils/`**: توابع خالص و قابل‌تست.
+**64 tests, all passing** — covering QR generation, saving, logo embedding, WCAG color math, palette extraction, and filename sanitizing.
 
 ---
 
-## 🖼️ افزودن لوگو به QR Code
+## 📦 Building a Standalone Executable
 
-می‌توانید لوگوی شخصی (PNG, JPG, JPEG, BMP, GIF) را در مرکز QR Code درج کنید:
+```bash
+pyinstaller QRCodeGenerator.spec
+```
 
-1. روی دکمه **«🖼️ انتخاب لوگو»** کلیک کنید و یک فایل تصویر انتخاب نمایید.
-2. پیش‌نمایش لوگو نمایش داده می‌شود؛ با دکمه **«❌ حذف لوگو»** می‌توانید لوگو را حذف کنید.
-3. روی **«تولید QR Code»** کلیک کنید — لوگو در مرکز QR درج می‌شود.
-
-### نکات فنی
-- هنگام درج لوگو، سطح تصحیح خطا (Error Correction) به‌صورت خودکار به **`H` (High)** ارتقا می‌یابد تا اسکن با وجود لوگو ممکن بماند. در حالت بدون لوگو، سطح پیش‌فرض کاربر حفظ می‌شود.
-- اندازه لوگو پیش‌فرض ~۲۰٪ عرض QR است و با حاشیه سفید ~۵٪ برای کنتراست بیشتر. مقادیر از `LOGO_CONFIG` در `config/settings.py` قابل تنظیم است.
-- لوگو با حفظ نسبت ابعاد (`ImageOps.contain`) درج می‌شود و شفافیت PNG حفظ می‌گردد.
-- خروجی نهایی RGB است (پس‌زمینه شفاف برای اسکنر بهتر است).
-
-### هشدار اسکن‌پذیری
-- لوگوی بزرگ‌تر از ~۲۰٪ عرض QR ممکن است اسکن را دشوار کند. اگر `max_ratio` را افزایش دهید، حتماً با گوشی تست کنید.
-- لوگوی شفاف روی پس‌زمینه تیره را حتماً با اسکنر واقعی بررسی کنید.
+Output: `dist/QRCodeGenerator.exe` (~55 MB, windowed, no console).
 
 ---
 
-## 🎨 رنگ‌آمیزی هوشمند QR
+## 🧩 Architecture
 
-وقتی لوگو انتخاب می‌کنید، برنامه به‌صورت خودکار پالت رنگی لوگو را استخراج می‌کند
-و رنگ ماژول‌ها و پس‌زمینه QR را با کنتراست کافی (WCAG ≥ ۴.۵) انتخاب می‌کند
-تا هم زیبا باشد و هم قابل اسکن.
+Strict **Separation of Concerns** — every layer has one job:
 
-### حالت‌های رنگ
-- **خودکار (از لوگو)**: رنگ‌ها از لوگو استخراج می‌شوند (نیازمند لوگو؛ بدون لوگو به کلاسیک fallback می‌شود).
-- **کلاسیک**: مشکی روی سفید (حتی با لوگو).
-- **دستی**: انتخاب دستی رنگ ماژول و پس‌زمینه با `QColorDialog`.
+| Layer | Responsibility | Qt dependency |
+|---|---|---|
+| `core/` | Business logic: QR generation & saving | ❌ None |
+| `ui/` | Presentation only; delegates all logic to `core/` | ✅ PyQt6 |
+| `config/` | Every constant and tunable setting in one place | ❌ None |
+| `utils/` | Pure, independently testable helper functions | ❌ None |
 
-### نکات اسکن‌پذیری
-- از رنگ‌های خیلی روشن برای ماژول‌ها استفاده نکنید (کنتراست < ۴.۵ اسکن را دشوار می‌کند).
-- پس‌زمینه باید روشن‌تر از ماژول‌ها باشد.
-- هنگام درج لوگو، سطح تصحیح خطا به‌صورت خودکار به `H` ارتقا می‌یابد.
-- پیکسل‌های کاملاً شفاف لوگو در استخراج پالت نادیده گرفته می‌شوند (کامپوزیت روی سفید).
-- اگر پالت لوگو کنتراست کافی نداشت، به‌صورت خودکار به مشکی/سفید fallback می‌شود.
-
-### تنظیمات
-مقادیر از `PALETTE_CONFIG` در `config/settings.py` قابل تنظیم است
-(تعداد رنگ، اندازه کوانتیزه، آستانه کنتراست، روشنایی مجاز ماژول/پس‌زمینه).
+```
+QRcode/
+├── main.py                # Sole entry point
+├── requirements.txt       # Dependencies
+│
+├── core/                  # Business logic (no Qt)
+│   ├── qr_generator.py    # QR generation, color resolution, logo compositing
+│   └── qr_saver.py        # PNG saving, auto-filename logic
+│
+├── ui/                    # Presentation layer
+│   ├── main_window.py     # Main window
+│   └── widgets/           # Reserved for future widgets
+│
+├── config/
+│   └── settings.py        # All constants & tunable settings
+│
+├── utils/                 # Pure helper functions
+│   ├── file_utils.py      # Filename sanitizing, default paths
+│   ├── image_utils.py     # Logo loading & embedding
+│   ├── color_utils.py     # WCAG luminance/contrast, best-pair selection
+│   └── palette_extractor.py  # Median-cut palette extraction
+│
+└── tests/                 # 64 pytest tests
+```
 
 ---
 
-## 💡 توسعه آینده
+## 🖼️ Logo Embedding
 
-- **پشتیبانی از فرمت‌های SVG/JPEG در ذخیره** → فقط `core/qr_saver.py`.
-- **بین‌المللی‌سازی (i18n)** → انتقال رشته‌ها به `config/strings.py`.
-- **تم تاریک** → افزودن به `config/settings.py` و اعمال در `ui/`.
+1. Click **«🖼️ Select Logo»** and pick an image
+2. Preview it — use **«❌ Remove Logo»** to clear it
+3. Click **«Generate QR Code»** — the logo is composited into the center
 
-### Roadmap (خارج از scope فعلی)
-- ذخیره مسیر آخرین لوگو و آخرین حالت رنگ در `QSettings`.
-- پشتیبانی از drag & drop لوگو روی پنجره.
-- گزینه «لوگو در گوشه» (نه فقط مرکز).
-- پیش‌نمایش زنده QR هنگام تغییر لوگو/حالت رنگ (بدون کلیک تولید).
-- پشتیبانی از SVG به‌عنوان لوگو.
-- حذف پس‌زمینه خودکار لوگو (background removal).
-- گرادیان رنگ در ماژول‌های QR.
-- پالت‌های آماده (Material, Tailwind) در UI.
-- تشخیص خودکار «لوگو تیره/روشن» و انتخاب حالت بهینه.
-- الگوهای نقطه‌ای (dots, rounded) برای ماژول‌ها به‌جای مربع.
+**Technical notes:**
+
+- Error correction is automatically upgraded to **`H` (High)** whenever a logo is present, so scanning stays reliable
+- Default logo size is **~20%** of QR width with a **~5%** white border (tunable via `LOGO_CONFIG`)
+- Aspect ratio is preserved (`ImageOps.contain`); PNG transparency is kept
+- Final output is RGB (a transparent background confuses scanners)
+
+**Scanning warnings:**
+
+- Logos larger than ~20% of the QR width may hurt scannability — always test with a real phone if you raise `max_ratio`
+- Transparent logos on dark backgrounds should be verified with a real scanner
+
+---
+
+## 🎨 Smart Color Palette
+
+When a logo is selected, the app extracts its dominant colors and chooses module/background colors with **WCAG ≥ 4.5** contrast — pretty *and* scannable.
+
+| Mode | Behavior |
+|---|---|
+| **Auto** | Colors extracted from the logo (falls back to classic if no logo) |
+| **Classic** | Black on white (even with a logo) |
+| **Custom** | Pick module & background colors via a color dialog |
+
+**Scannability notes:**
+
+- Avoid very light module colors (contrast < 4.5 hurts scanning)
+- Background must be lighter than the modules
+- Fully transparent logo pixels are ignored during palette extraction (composited onto white)
+- If the logo palette can't reach sufficient contrast, it falls back to black/white automatically
+
+**Tuning:** all values live in `PALETTE_CONFIG` in `config/settings.py` (color count, quantize size, contrast threshold, luminance bounds, fallbacks).
+
+---
+
+## ⚙️ Configuration
+
+All settings are centralized in [`config/settings.py`](config/settings.py):
+
+| Setting | What it controls |
+|---|---|
+| `QR_CONFIG` | Version (auto-fit), error correction, box size, border, default colors |
+| `LOGO_CONFIG` | Logo size ratio, border ratio, forced EC level, allowed extensions |
+| `PALETTE_CONFIG` | Auto-palette toggle, color count, contrast threshold, luminance bounds |
+| `COLOR_MODES` / `DEFAULT_COLOR_MODE` | Choices offered in the UI |
+| UI toggles | `ASK_OPEN_FOLDER`, `WINDOW_SIZE`, `DISPLAY_SIZE`, `MESSAGE_TIMEOUT_MS`, `DEFAULT_SAVE_DIR` |
+
+---
+
+## 🗺️ Roadmap
+
+**Near-term:**
+
+- SVG / JPEG export formats → `core/qr_saver.py`
+- i18n — move strings to `config/strings.py`
+- Dark theme
+
+**Future ideas:**
+
+- Persist last logo path & color mode via `QSettings`
+- Drag & drop logo onto the window
+- Corner logo placement (not just center)
+- Live QR preview (no "Generate" click needed)
+- SVG logo support
+- Automatic logo background removal
+- Gradient modules
+- Preset palettes (Material, Tailwind) in the UI
+- Auto-detect dark/light logo and pick the optimal mode
+- Dot / rounded module styles instead of squares
+
+---
+
+## 📄 License
+
+No license file has been added yet — feel free to open an issue if you'd like to suggest one.
