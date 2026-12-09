@@ -36,3 +36,19 @@ LOGO_CONFIG = {
 
 # اندازه پیش‌نمایش لوگو در UI (پیکسل)
 LOGO_PREVIEW_SIZE = (64, 64)
+
+# تنظیمات پالت رنگی QR بر اساس لوگو (رنگ‌آمیزی هوشمند)
+PALETTE_CONFIG = {
+    "enabled": True,                          # فعال بودن رنگ‌آمیزی خودکار
+    "num_colors": 5,                          # تعداد رنگ‌های استخراجی از لوگو
+    "quantize_size": (100, 100),              # ابعاد کوچک‌سازی برای استخراج
+    "min_contrast_ratio": 4.5,                # حداقل نسبت کنتراست WCAG (AA)
+    "foreground_max_luminance": 0.60,         # حداکثر روشنایی رنگ ماژول
+    "background_min_luminance": 0.85,         # حداقل روشنایی رنگ پس‌زمینه
+    "fallback_foreground": "#000000",
+    "fallback_background": "#ffffff",
+}
+
+# حالت‌های قابل انتخاب رنگ در UI
+COLOR_MODES = ("auto", "classic", "custom")
+DEFAULT_COLOR_MODE = "auto"
