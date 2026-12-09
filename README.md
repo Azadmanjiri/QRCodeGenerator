@@ -34,7 +34,7 @@
 Requires **Python 3.10+** (developed on 3.14).
 
 ```bash
-git clone https://github.com/<your-username>/QRcode.git
+git clone https://github.com/Azadmanjiri/QRCodeGenerator.git
 cd QRcode
 pip install -r requirements.txt
 ```
