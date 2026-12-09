@@ -25,3 +25,14 @@ FILE_EXTENSION = ".png"
 MAX_LINK_LENGTH_FOR_FILENAME = 30
 # آیا پس از ذخیره، پیام «باز کردن پوشه» نمایش داده شود؟ (بهبود UX ذخیره مکرر)
 ASK_OPEN_FOLDER = True
+
+# تنظیمات لوگو (درج لوگوی شخصی در مرکز QR)
+LOGO_CONFIG = {
+    "max_ratio": 0.20,                       # حداکثر نسبت عرض لوگو به عرض QR (0.0 تا 0.5)
+    "border_ratio": 0.05,                    # نسبت حاشیه سفید دور لوگو به عرض QR
+    "forced_error_correction": "H",          # سطح EC اجباری هنگام درج لوگو
+    "allowed_extensions": (".png", ".jpg", ".jpeg", ".bmp", ".gif"),
+}
+
+# اندازه پیش‌نمایش لوگو در UI (پیکسل)
+LOGO_PREVIEW_SIZE = (64, 64)
