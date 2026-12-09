@@ -10,6 +10,7 @@ from typing import Optional
 from PIL import Image, ImageOps
 
 from config import settings
+from utils import color_utils
 
 
 class LogoError(ValueError):
@@ -58,11 +59,14 @@ def apply_logo(
     logo: Image.Image,
     max_ratio: Optional[float] = None,
     border_ratio: Optional[float] = None,
+    border_color: Optional[str] = None,
 ) -> Image.Image:
     """درج لوگو در مرکز تصویر QR و بازگرداندن یک کپی جدید (تصویر اصلی تغییر نمی‌کند).
 
     - max_ratio: نسبت حداکثر عرض لوگو به عرض QR (پیش‌فرض از settings).
-    - border_ratio: نسبت حاشیه سفید دور لوگو به عرض QR (پیش‌فرض از settings).
+    - border_ratio: نسبت حاشیه دور لوگو به عرض QR (پیش‌فرض از settings).
+    - border_color: رنگ hex حاشیه (مثلاً "#ffffff"). None = سفید. برای هماهنگی
+      با پس‌زمینه QR در حالت رنگ‌آمیزی هوشمند استفاده می‌شود.
     """
     if max_ratio is None:
         max_ratio = settings.LOGO_CONFIG["max_ratio"]
@@ -82,10 +86,14 @@ def apply_logo(
 
     logo_fitted = _fit_logo_to_square(logo, target_size)
 
-    # لایه حاشیه سفید (اگر border_ratio > 0)
+    # لایه حاشیه (رنگ قابل تنظیم برای هماهنگی با پس‌زمینه QR)
     border = int(min(qr_width, qr_height) * border_ratio)
     canvas_size = max(logo_fitted.width, logo_fitted.height) + border * 2
-    background = Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 255))
+    border_rgb = (255, 255, 255, 255)
+    if border_color:
+        r, g, b = color_utils.hex_to_rgb(border_color)
+        border_rgb = (r, g, b, 255)
+    background = Image.new("RGBA", (canvas_size, canvas_size), border_rgb)
 
     # قرار دادن لوگو در مرکز canvas
     offset_x = (canvas_size - logo_fitted.width) // 2
