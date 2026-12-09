@@ -1,12 +1,22 @@
 """پنجره اصلی رابط کاربری — فقط چیدمان UI و اتصال به لایه core."""
 
 import os
+import subprocess
+import sys
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-                             QMessageBox, QPushButton, QFileDialog,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from config import settings
 from core import QRGenerator, QRSaver
@@ -22,6 +32,12 @@ class MainWindow(QMainWindow):
 
         self.generator = QRGenerator()
         self.saver = QRSaver()
+
+        # timer قابل مدیریت برای پیام‌ها؛ start() روی timer فعال، آن را restart می‌کند
+        # تا پیام دوم، timer پیام اول را زودتر از موعد پاک نکند.
+        self._message_timer = QTimer(self)
+        self._message_timer.setSingleShot(True)
+        self._message_timer.timeout.connect(lambda: self.message_label.setText(""))
 
         self._build_ui()
 
@@ -78,7 +94,15 @@ class MainWindow(QMainWindow):
             self.save_auto_btn.setEnabled(True)
             self.show_message("✅ QR کد با موفقیت تولید شد! حالا می‌توانید ذخیره کنید.", settings.COLOR_SUCCESS)
         except Exception as e:
+            # reset state تا QR قدیمی به‌اشتباهه ذخیره نشود
+            self._reset_qr_state()
             self.show_message(f"❌ خطا در تولید QR: {e}", settings.COLOR_ERROR)
+
+    def _reset_qr_state(self):
+        self.current_qr_image = None
+        self.qr_label.clear()
+        self.save_btn.setEnabled(False)
+        self.save_auto_btn.setEnabled(False)
 
     def _image_to_pixmap(self, image) -> QPixmap:
         data = self.generator.to_png_bytes(image)
@@ -129,16 +153,33 @@ class MainWindow(QMainWindow):
                 self.show_message(f"❌ خطا در ذخیره فایل: {e}", settings.COLOR_ERROR)
 
     def _ask_open_folder(self, file_path: str):
+        if not settings.ASK_OPEN_FOLDER:
+            return
         reply = QMessageBox.question(
             self, "موفقیت",
             f"فایل در {file_path} ذخیره شد.\nآیا می‌خواهید محل ذخیره را باز کنید؟",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if reply == QMessageBox.StandardButton.Yes:
-            os.startfile(os.path.dirname(file_path))
+            self._open_folder(os.path.dirname(file_path))
+
+    @staticmethod
+    def _open_folder(folder_path: str):
+        """باز کردن پوشه به‌صورت portable (ویندوز/مک/لینوکس) با مدیریت خطا."""
+        try:
+            if sys.platform == "win32":
+                os.startfile(folder_path)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", folder_path])
+            else:
+                subprocess.Popen(["xdg-open", folder_path])
+        except OSError:
+            # شکست در باز کردن پوشه نباید پیام موفقیت ذخیره را تحت‌الشعاع کند
+            pass
 
     # --- پیام ---
     def show_message(self, message: str, color: str):
         self.message_label.setText(message)
         self.message_label.setStyleSheet(f"color: {color};")
-        QTimer.singleShot(settings.MESSAGE_TIMEOUT_MS, lambda: self.message_label.setText(""))
+        # restart timer تا پیام‌های پشت‌سرهم، یکدیگر را زود پاک نکنند
+        self._message_timer.start(settings.MESSAGE_TIMEOUT_MS)
