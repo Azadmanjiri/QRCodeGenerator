@@ -1,13 +1,13 @@
 """تولید QR Code — بدون وابستگی به PyQt."""
 
 from io import BytesIO
-from typing import Optional
+from typing import Optional, Tuple
 
 import qrcode
 from PIL import Image
 
 from config import settings
-from utils import image_utils
+from utils import color_utils, image_utils, palette_extractor
 
 
 class QRGenerator:
@@ -29,17 +29,28 @@ class QRGenerator:
         }
         return mapping.get(level, qrcode.constants.ERROR_CORRECT_L)
 
-    def generate(self, data: str, logo_path: Optional[str] = None) -> Image.Image:
-        """تولید تصویر QR از رشته داده (بازگشت: PIL.Image خالص). در صورت خالی بودن ValueError پرتاب می‌شود.
+    def generate(
+        self,
+        data: str,
+        logo_path: Optional[str] = None,
+        color_mode: Optional[str] = None,
+        custom_foreground: Optional[str] = None,
+        custom_background: Optional[str] = None,
+    ) -> Image.Image:
+        """تولید تصویر QR با پشتیبانی از لوگو و رنگ‌آمیزی هوشمند.
 
-        اگر `logo_path` داده شود، لوگو در مرکز درج شده و error_correction به‌صورت خودکار
-        به `H` ارتقا می‌یابد تا اسکن با وجود لوگو ممکن بماند.
+        - color_mode="auto" (پیش‌فرض با لوگو): پالت از لوگو استخراج می‌شود.
+        - color_mode="classic": مشکی/سفید.
+        - color_mode="custom": رنگ‌های custom_foreground/custom_background استفاده می‌شود.
 
-        نکته: `fit=True` باعث می‌شود `version` فقط به‌عنوان «حداقل نسخه» عمل کند و در صورت نیاز
-        (داده بلندتر) QR بزرگ‌تر شود؛ بنابراین مقدار version در settings گمراه‌کننده نیست.
+        بدون لوگو و color_mode=None → رفتار کلاسیک (سازگاری عقب‌رو).
         """
         if not data or not str(data).strip():
             raise ValueError("داده ورودی نباید خالی باشد.")
+
+        fg_hex, bg_hex, palette = self._resolve_colors(
+            color_mode, logo_path, custom_foreground, custom_background
+        )
 
         # در حالت بدون لوگو، EC کاربر (پیش‌فرض L) حفظ می‌شود؛ فقط با لوگو به H ارتقا می‌یابد.
         if logo_path:
@@ -56,18 +67,48 @@ class QRGenerator:
         )
         qr.add_data(data)
         qr.make(fit=True)
-        img = qr.make_image(
-            fill_color=self.config.get("fill_color", "black"),
-            back_color=self.config.get("back_color", "white"),
-        )
+        img = qr.make_image(fill_color=fg_hex, back_color=bg_hex)
         # qrcode.make_image() یک wrapper (PilImage/QrImage) برمی‌گرداند؛ آن را به PIL.Image خالص تبدیل می‌کنیم.
         image = img.get_image() if hasattr(img, "get_image") else img
 
         if logo_path:
             logo = image_utils.load_logo(logo_path)
-            image = image_utils.apply_logo(image, logo)
+            # اگر پالت فعال بود، حاشیه لوگو هم‌رنگ پس‌زمینه شود
+            border_color = bg_hex if palette else None
+            image = image_utils.apply_logo(image, logo, border_color=border_color)
 
         return image
+
+    def _resolve_colors(
+        self,
+        color_mode: Optional[str],
+        logo_path: Optional[str],
+        custom_foreground: Optional[str],
+        custom_background: Optional[str],
+    ) -> Tuple[str, str, Optional[palette_extractor.QRPalette]]:
+        """تعیین (foreground_hex, background_hex, palette_or_None) بر اساس حالت رنگ."""
+        mode = color_mode or (settings.DEFAULT_COLOR_MODE if logo_path else "classic")
+        if mode not in settings.COLOR_MODES:
+            mode = "classic"
+
+        if mode == "custom" and custom_foreground and custom_background:
+            return custom_foreground, custom_background, None
+
+        if mode == "auto" and logo_path and settings.PALETTE_CONFIG["enabled"]:
+            logo = image_utils.load_logo(logo_path)
+            palette = palette_extractor.build_qr_palette(logo)
+            return (
+                color_utils.rgb_to_hex(palette.foreground),
+                color_utils.rgb_to_hex(palette.background),
+                palette,
+            )
+
+        # classic یا fallback
+        return (
+            self.config.get("fill_color", "black"),
+            self.config.get("back_color", "white"),
+            None,
+        )
 
     def to_png_bytes(self, image: Image.Image) -> bytes:
         """تبدیل تصویر PIL خالص به بایت PNG (برای تست‌پذیری و انتقال به UI)."""
