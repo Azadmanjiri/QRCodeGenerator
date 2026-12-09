@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
 
 from config import settings
 from core import QRGenerator, QRSaver
-from utils import file_utils
+from utils import file_utils, image_utils
 
 
 class MainWindow(QMainWindow):
@@ -29,6 +29,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("QR Code Generator")
         self.setGeometry(300, 300, *settings.WINDOW_SIZE)
         self.current_qr_image = None
+        self.current_logo_path = None
 
         self.generator = QRGenerator()
         self.saver = QRSaver()
@@ -50,6 +51,27 @@ class MainWindow(QMainWindow):
         self.link_input = QLineEdit()
         self.link_input.setPlaceholderText("لطفاً لینک مورد نظر را وارد کنید...")
         main_layout.addWidget(self.link_input)
+
+        # --- ردیف لوگو ---
+        logo_layout = QHBoxLayout()
+
+        self.logo_preview = QLabel()
+        self.logo_preview.setFixedSize(*settings.LOGO_PREVIEW_SIZE)
+        self.logo_preview.setStyleSheet("border: 1px dashed gray;")
+        self.logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.logo_preview.setText("لوگو")
+        logo_layout.addWidget(self.logo_preview)
+
+        self.choose_logo_btn = QPushButton("🖼️ انتخاب لوگو")
+        self.choose_logo_btn.clicked.connect(self.choose_logo)
+        logo_layout.addWidget(self.choose_logo_btn)
+
+        self.clear_logo_btn = QPushButton("❌ حذف لوگو")
+        self.clear_logo_btn.clicked.connect(self.clear_logo)
+        self.clear_logo_btn.setEnabled(False)
+        logo_layout.addWidget(self.clear_logo_btn)
+
+        main_layout.addLayout(logo_layout)
 
         self.generate_btn = QPushButton("تولید QR Code")
         self.generate_btn.clicked.connect(self.generate_qr)
@@ -87,12 +109,17 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            self.current_qr_image = self.generator.generate(link)
+            self.current_qr_image = self.generator.generate(
+                link, logo_path=self.current_logo_path
+            )
             pixmap = self._image_to_pixmap(self.current_qr_image)
             self.qr_label.setPixmap(pixmap)
             self.save_btn.setEnabled(True)
             self.save_auto_btn.setEnabled(True)
-            self.show_message("✅ QR کد با موفقیت تولید شد! حالا می‌توانید ذخیره کنید.", settings.COLOR_SUCCESS)
+            msg = "✅ QR کد با موفقیت تولید شد! حالا می‌توانید ذخیره کنید."
+            if self.current_logo_path:
+                msg += " (با لوگو)"
+            self.show_message(msg, settings.COLOR_SUCCESS)
         except Exception as e:
             # reset state تا QR قدیمی به‌اشتباهه ذخیره نشود
             self._reset_qr_state()
@@ -103,6 +130,35 @@ class MainWindow(QMainWindow):
         self.qr_label.clear()
         self.save_btn.setEnabled(False)
         self.save_auto_btn.setEnabled(False)
+
+    # --- لوگو ---
+    def choose_logo(self):
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "انتخاب لوگو", "",
+            "Images (*.png *.jpg *.jpeg *.bmp *.gif);;All Files (*)",
+        )
+        if not file_path:
+            return
+        try:
+            image_utils.load_logo(file_path)  # اعتبارسنجی زودهنگام
+            self.current_logo_path = file_path
+            pixmap = QPixmap(file_path).scaled(
+                *settings.LOGO_PREVIEW_SIZE,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.logo_preview.setPixmap(pixmap)
+            self.clear_logo_btn.setEnabled(True)
+            self.show_message("✅ لوگو انتخاب شد.", settings.COLOR_SUCCESS)
+        except Exception as e:
+            self.show_message(f"❌ خطا در انتخاب لوگو: {e}", settings.COLOR_ERROR)
+
+    def clear_logo(self):
+        self.current_logo_path = None
+        self.logo_preview.clear()
+        self.logo_preview.setText("لوگو")
+        self.clear_logo_btn.setEnabled(False)
+        self.show_message("لوگو حذف شد.", settings.COLOR_SUCCESS)
 
     def _image_to_pixmap(self, image) -> QPixmap:
         data = self.generator.to_png_bytes(image)
