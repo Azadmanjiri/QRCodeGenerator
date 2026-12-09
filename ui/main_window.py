@@ -7,6 +7,8 @@ import sys
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
+    QColorDialog,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -20,7 +22,7 @@ from PyQt6.QtWidgets import (
 
 from config import settings
 from core import QRGenerator, QRSaver
-from utils import file_utils, image_utils
+from utils import color_utils, file_utils, image_utils, palette_extractor
 
 
 class MainWindow(QMainWindow):
@@ -30,6 +32,8 @@ class MainWindow(QMainWindow):
         self.setGeometry(300, 300, *settings.WINDOW_SIZE)
         self.current_qr_image = None
         self.current_logo_path = None
+        self.custom_foreground = None
+        self.custom_background = None
 
         self.generator = QRGenerator()
         self.saver = QRSaver()
@@ -73,6 +77,25 @@ class MainWindow(QMainWindow):
 
         main_layout.addLayout(logo_layout)
 
+        # --- ردیف حالت رنگ ---
+        color_layout = QHBoxLayout()
+        color_layout.addWidget(QLabel("حالت رنگ:"))
+
+        self.color_mode_combo = QComboBox()
+        self.color_mode_combo.addItem("خودکار (از لوگو)", "auto")
+        self.color_mode_combo.addItem("کلاسیک (مشکی/سفید)", "classic")
+        self.color_mode_combo.addItem("دستی", "custom")
+        self.color_mode_combo.setCurrentIndex(0)
+        self.color_mode_combo.currentIndexChanged.connect(self._on_color_mode_changed)
+        color_layout.addWidget(self.color_mode_combo)
+
+        self.custom_color_btn = QPushButton("🎨 انتخاب رنگ‌ها")
+        self.custom_color_btn.clicked.connect(self._choose_custom_colors)
+        self.custom_color_btn.setEnabled(False)
+        color_layout.addWidget(self.custom_color_btn)
+
+        main_layout.addLayout(color_layout)
+
         self.generate_btn = QPushButton("تولید QR Code")
         self.generate_btn.clicked.connect(self.generate_qr)
         main_layout.addWidget(self.generate_btn)
@@ -108,9 +131,18 @@ class MainWindow(QMainWindow):
             self.show_message("❌ لطفاً یک لینک وارد کنید!", settings.COLOR_ERROR)
             return
 
+        mode = self.color_mode_combo.currentData()
+        if mode == "auto" and not self.current_logo_path:
+            # بدون لوگو، حالت خودکار قابل اجرا نیست → کلاسیک
+            mode = "classic"
+
         try:
             self.current_qr_image = self.generator.generate(
-                link, logo_path=self.current_logo_path
+                link,
+                logo_path=self.current_logo_path,
+                color_mode=mode,
+                custom_foreground=self.custom_foreground,
+                custom_background=self.custom_background,
             )
             pixmap = self._image_to_pixmap(self.current_qr_image)
             self.qr_label.setPixmap(pixmap)
@@ -149,6 +181,22 @@ class MainWindow(QMainWindow):
             )
             self.logo_preview.setPixmap(pixmap)
             self.clear_logo_btn.setEnabled(True)
+
+            # پیش‌نمایش پالت در حالت خودکار
+            if self.color_mode_combo.currentData() == "auto" and settings.PALETTE_CONFIG["enabled"]:
+                try:
+                    logo = image_utils.load_logo(file_path)
+                    palette = palette_extractor.build_qr_palette(logo)
+                    fg_hex = color_utils.rgb_to_hex(palette.foreground)
+                    bg_hex = color_utils.rgb_to_hex(palette.background)
+                    self.show_message(
+                        f"✅ لوگو انتخاب شد. پالت: {fg_hex} روی {bg_hex} "
+                        f"(کنتراست {palette.contrast_ratio:.1f})",
+                        settings.COLOR_SUCCESS,
+                    )
+                    return
+                except Exception:
+                    pass
             self.show_message("✅ لوگو انتخاب شد.", settings.COLOR_SUCCESS)
         except Exception as e:
             self.show_message(f"❌ خطا در انتخاب لوگو: {e}", settings.COLOR_ERROR)
@@ -159,6 +207,22 @@ class MainWindow(QMainWindow):
         self.logo_preview.setText("لوگو")
         self.clear_logo_btn.setEnabled(False)
         self.show_message("لوگو حذف شد.", settings.COLOR_SUCCESS)
+
+    # --- حالت رنگ ---
+    def _on_color_mode_changed(self, index: int):
+        mode = self.color_mode_combo.itemData(index)
+        self.custom_color_btn.setEnabled(mode == "custom")
+
+    def _choose_custom_colors(self):
+        fg = QColorDialog.getColor(title="رنگ QR (ماژول‌ها)", parent=self)
+        if not fg.isValid():
+            return
+        bg = QColorDialog.getColor(title="رنگ پس‌زمینه", parent=self)
+        if not bg.isValid():
+            return
+        self.custom_foreground = fg.name()  # hex
+        self.custom_background = bg.name()
+        self.show_message("✅ رنگ‌های دستی انتخاب شدند.", settings.COLOR_SUCCESS)
 
     def _image_to_pixmap(self, image) -> QPixmap:
         data = self.generator.to_png_bytes(image)
