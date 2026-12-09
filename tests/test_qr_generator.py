@@ -1,14 +1,16 @@
 """تست‌های core.qr_generator."""
 
 import pytest
+from PIL import Image as PILImage
 
 from core import QRGenerator
 
 
-def test_generate_returns_image():
+def test_generate_returns_pure_pil_image():
+    # B1: خروجی باید PIL.Image خالص باشد (نه wrapper PilImage)
     gen = QRGenerator()
     image = gen.generate("https://example.com")
-    assert image is not None
+    assert isinstance(image, PILImage.Image)
     assert image.size[0] > 0
 
 
